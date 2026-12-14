@@ -1,3 +1,6 @@
+from datetime import date
+
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -19,3 +22,14 @@ class Client(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
     phone: Mapped[str] = mapped_column(unique=True)
+
+
+class Membership(Base):
+    __tablename__ = "memberships"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"))
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id"))
+    start_date: Mapped[date]
+    end_date: Mapped[date]
+    visits_left: Mapped[int | None]
