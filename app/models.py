@@ -4,12 +4,18 @@ from app.database import Base
 
 
 class Plan(Base):
-    """Тариф"""
-
     __tablename__ = "plans"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
-    visits: Mapped[int | None]  # None = безлимит
+    visits: Mapped[int | None]
     days: Mapped[int]
-    price: Mapped[int]  # в рублях
+    price: Mapped[int]
+
+
+class Client(Base):
+    __tablename__ = "clients"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    phone: Mapped[str] = mapped_column(unique=True)

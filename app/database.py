@@ -3,7 +3,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
 class Base(DeclarativeBase):
-    """Базовый класс для таблиц"""
+    pass
 
 
 def make_session_factory(database_url: str) -> sessionmaker:

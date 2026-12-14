@@ -1,6 +1,7 @@
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.models import Plan
+from app.models import Client, Plan
 
 PLANS = [
     {"id": 1, "name": "Разовое", "visits": 1, "days": 7, "price": 1000},
@@ -14,3 +15,10 @@ def seed_plans(db: Session) -> None:
         if db.get(Plan, data["id"]) is None:
             db.add(Plan(**data))
     db.commit()
+
+
+def get_client_or_404(db: Session, client_id: int) -> Client:
+    client = db.get(Client, client_id)
+    if client is None:
+        raise HTTPException(status_code=404, detail="Клиент не найден")
+    return client
