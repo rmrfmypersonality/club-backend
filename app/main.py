@@ -1,15 +1,15 @@
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import schemas, services
 from app.database import make_session_factory
-from app.models import Client, Membership, Plan
+from app.models import Client, Membership, Plan, Visit
 
 
 def get_db(request: Request) -> Iterator[Session]:
@@ -81,6 +81,51 @@ def create_app(database_url: str = "sqlite:///club.db") -> FastAPI:
         db.add(membership)
         db.commit()
         return membership
+
+    @app.post(
+        "/clients/{client_id}/visits",
+        response_model=schemas.VisitCreated,
+        status_code=201,
+    )
+    def add_visit(client_id: int, db: Session = Depends(get_db)):
+        services.get_client_or_404(db, client_id)
+        no_membership = HTTPException(status_code=400, detail="Нет активного абонемента")
+
+        membership = services.get_active_membership(db, client_id)
+        if membership is None:
+            raise no_membership
+
+        if membership.visits_left is not None:
+            result = db.execute(
+                update(Membership)
+                .where(Membership.id == membership.id, Membership.visits_left > 0)
+                .values(visits_left=Membership.visits_left - 1)
+            )
+            if result.rowcount == 0:
+                raise no_membership
+
+        visit = Visit(client_id=client_id, membership_id=membership.id, visited_at=datetime.now())
+        db.add(visit)
+        db.commit()
+        db.refresh(membership)
+
+        return {
+            "id": visit.id,
+            "client_id": visit.client_id,
+            "membership_id": visit.membership_id,
+            "visited_at": visit.visited_at,
+            "visits_left": membership.visits_left,
+        }
+
+    @app.get("/clients/{client_id}/visits", response_model=list[schemas.VisitOut])
+    def list_visits(client_id: int, db: Session = Depends(get_db)):
+        services.get_client_or_404(db, client_id)
+        query = (
+            select(Visit)
+            .where(Visit.client_id == client_id)
+            .order_by(Visit.visited_at.desc(), Visit.id.desc())
+        )
+        return db.scalars(query).all()
 
     return app
 

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
@@ -45,3 +45,14 @@ class MembershipOut(ORMModel):
 
 class ClientWithMembership(ClientOut):
     active_membership: MembershipOut | None
+
+
+class VisitOut(ORMModel):
+    id: int
+    client_id: int
+    membership_id: int
+    visited_at: datetime
+
+
+class VisitCreated(VisitOut):
+    visits_left: int | None
