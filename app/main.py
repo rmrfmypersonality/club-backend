@@ -50,6 +50,13 @@ def create_app(database_url: str = "sqlite:///club.db") -> FastAPI:
             raise HTTPException(status_code=409, detail="Клиент с таким телефоном уже есть")
         return client
 
+    @app.get("/clients", response_model=schemas.ClientWithMembership)
+    def find_client(phone: schemas.Phone, db: Session = Depends(get_db)):
+        client = db.scalars(select(Client).where(Client.phone == phone)).first()
+        if client is None:
+            raise HTTPException(status_code=404, detail="Клиент не найден")
+        return client_with_membership(db, client)
+
     @app.get("/clients/{client_id}", response_model=schemas.ClientWithMembership)
     def get_client(client_id: int, db: Session = Depends(get_db)):
         client = services.get_client_or_404(db, client_id)

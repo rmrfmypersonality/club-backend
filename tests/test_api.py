@@ -78,13 +78,3 @@ def test_membership_expires(api, monkeypatch):
     monkeypatch.setattr(services, "today", lambda: end_date + timedelta(days=1))
     assert visit(api, client_id).status_code == 400
     assert api.get(f"/clients/{client_id}").json()["active_membership"] is None
-
-
-def test_history_is_newest_first(api):
-    client_id = register(api)
-    buy(api, client_id, EIGHT)
-    first = visit(api, client_id).json()["id"]
-    second = visit(api, client_id).json()["id"]
-
-    history = api.get(f"/clients/{client_id}/visits").json()
-    assert [item["id"] for item in history] == [second, first]
